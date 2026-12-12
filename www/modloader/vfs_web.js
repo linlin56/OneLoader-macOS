@@ -1,6 +1,11 @@
 function _modLoader_install_debugger_vfs(shadowfs, nativefs) {
     if ($modLoader.$nwMajor >= 45) { alert("Versions of NW newer than 0.45.0 are not supported!"); throw new Error();}
 
+    // Directory index.html is served from: "/www/" on Windows retail builds,
+    // "/" on the macOS build (the app.nw folder is the web root).
+    const webRoot = window.location.pathname.replace(/[^\/]*$/, "");
+    window._logLine("[DEVTOOLS] Web root: " + webRoot);
+
     async function buildResponseBody(data) {
         $modLoader.$vfsTrace("WEB REQUEST " + JSON.stringify(data));
         let url = new URL(data.request.url);
@@ -33,8 +38,8 @@ function _modLoader_install_debugger_vfs(shadowfs, nativefs) {
                 }
             }
         } else {
-            if (url.origin === window.location.origin && url.pathname.startsWith("/www/")) {
-                let vfsPath = url.pathname.replace(/^[\/\\]*www[\/\\]*/, "");
+            if (url.origin === window.location.origin && url.pathname.startsWith(webRoot)) {
+                let vfsPath = url.pathname.slice(webRoot.length);
                 try {
                     let rdata = await _vfs_resolve_file(vfsPath);
                     let hS = "";
@@ -91,7 +96,7 @@ function _modLoader_install_debugger_vfs(shadowfs, nativefs) {
                                 enabled: true, 
                                 patterns: [ 
                                     {
-                                        urlPattern: window.location.origin + "/www/*",
+                                        urlPattern: window.location.origin + webRoot + "*",
                                         interceptionStage: "HeadersReceived"
                                     }
                                 ]

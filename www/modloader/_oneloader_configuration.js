@@ -10,7 +10,7 @@ if (window.nw.App.argv[0] !== "test") {
     let LANGUAGE = "en";
     try {
         const fs = require("fs");
-        const js = fs.readFileSync("www/js/plugins.js", "utf8")
+        const js = fs.readFileSync(require("path").join(require("path").dirname(process.mainModule.filename), "js", "plugins.js"), "utf8")
         eval(js.replace("var $plugins", "window.___tmp_plugins"))
         LANGUAGE = window.___tmp_plugins.filter(
             a => a.name.toLowerCase() === "text_language_processor"

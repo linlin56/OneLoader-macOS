@@ -737,7 +737,9 @@
     }
 
     async function run() {
-        $modLoader.$rollup = await window._loadRollup();
+        // macOS (NW.js 0.29 / Chromium 65): dynamic import() of a blob URL never resolves,
+        // so rollup is only loaded when a mod actually ships an ES-module plugin.
+        $modLoader.$rollup = async function (opts) { return (await window._loadRollup())(opts); };
 
         if (!native_fs.existsSync(path.join(base, "mods"))) {
             native_fs.mkdirSync(path.join(base, "mods"));
