@@ -1,7 +1,7 @@
 if ($modLoader.isInTestMode) return;
 
 let GH_AUTH="";
-let repo_base="rphsoftware/oneloader";
+let repo_base="linlin56/OneLoader"; // macOS fork: updates come from the fork's releases
 
 async function fetchLatestReleaseMeta() {
     let headers = {};

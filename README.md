@@ -7,6 +7,7 @@ Upstream OneLoader targets the Windows build. The macOS build ships a much older
 - **No more hang at startup** (`modloader/early_loader.js`): Rollup used to be loaded at startup through a dynamic `import()` of a blob URL, which never resolves on Chromium 65. It is now loaded lazily, only if a mod actually ships an ES-module (`.mjs`) plugin. Such mods may still not work on macOS; regular mods (text, data, plugins, images) are not affected.
 - **Mod assets are actually served** (`modloader/vfs_web.js`): files requested over the web layer (images, fonts, videos…) were only intercepted under `/www/`. On macOS the web root is the `app.nw` folder itself (`/`), so modded assets were silently ignored. The web root is now derived from the location of `index.html` (`/www/` on Windows, `/` on macOS).
 - **Language detection** (`modloader/_oneloader_configuration.js`): `js/plugins.js` is read relative to the game folder instead of a hard-coded `www/` path.
+- **Auto-updates come from this fork** (`mods/oneloader/oneloader-updater.js`, `oneloader-update-installer.js`): the updater checks this repository's releases instead of upstream's, and installs the update into the right folder on macOS (`app.nw`, not `app.nw/www`).
 
 ## Installation (macOS)
 The [mods.one wiki instructions](https://omori.wiki.mods.one/installing_oneloader) are written for Windows; on macOS, do this instead:
@@ -19,12 +20,17 @@ The [mods.one wiki instructions](https://omori.wiki.mods.one/installing_oneloade
 5. Put your mods in `app.nw/mods/` (folders or `.zip` files).
 6. Launch OMORI **from Steam**. You should see the OneLoader loading screen, then the title screen.
 
-**Do not enable OneLoader auto-updates** when the game asks: the updater downloads upstream OneLoader, which would overwrite the macOS fixes and bring back the startup hang.
+When the game asks about **auto-updates**, you can enable them: updates are downloaded from this fork's releases, so the macOS fixes are kept. (Do not install upstream OneLoader over this fork: it would bring back the startup hang.)
 
 To uninstall, restore your copy of `index.html` (or use *Verify integrity of game files* in Steam) and delete `app.nw/modloader` and `app.nw/mods`.
 
 ### Why the Steam overlay must be disabled
 With the overlay enabled, the game crashes (`EXC_BAD_ACCESS` / `SIGSEGV`) a few seconds after the loading screen. The crashing thread is Chromium's `StackSamplingProfiler`: it periodically unwinds the main thread's stack, which contains frames injected by Steam's `gameoverlayrenderer.dylib`; under Rosetta, unwinding through those frames dereferences a null pointer in `libunwind`. OneLoader's longer startup gives the profiler more chances to hit this, so the crash shows up reliably with OneLoader. With the overlay disabled, those frames are gone and the game runs normally.
+
+## Making a release (maintainers)
+1. Bump `"version"` in `www/mods/oneloader/mod.json` (e.g. `1.5.1`) and commit.
+2. Zip the `www` folder so that `www/` is at the root of the archive: `zip -r OneLoader-<version>.zip www -x '*.DS_Store'`.
+3. Create a GitHub release tagged `v<version>`, with the zip as its **first** asset. The release notes **must end with** `auid=<version>` (same value as in `mod.json`): the auto-updater compares it with the installed version and downloads the first asset of the latest release.
 
 ## macOS notes
 - The log file is `OMORI.app/Contents/Resources/app.nw/latest.log`.

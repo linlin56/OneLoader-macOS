@@ -50,3 +50,6 @@ latest.log
 /www/Game.rpgproject
 OMORI.exe
 steam_appid.txt
+
+# Release artifacts
+/dist
